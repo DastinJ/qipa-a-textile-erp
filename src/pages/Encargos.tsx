@@ -4,9 +4,12 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
 import NuevoEncargoModal from '@/components/encargos/NuevoEncargoModal';
+import ConciliacionModal from '@/components/encargos/ConciliacionModal';
 import { useEncargos } from '@/hooks/useSupabaseQuery';
 import { formatKg } from '@/lib/calculations';
 import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
+import { es } from 'date-fns/locale';
 
 const ESTADO_COLORS: Record<string, string> = {
   activo: 'bg-info/10 text-info border-info/30',
@@ -22,9 +25,19 @@ const ESTADO_LABELS: Record<string, string> = {
   entregado: 'Entregado',
 };
 
+function formatFecha(dateStr: string | null | undefined): string {
+  if (!dateStr) return '—';
+  try {
+    return format(new Date(dateStr), 'dd/MMM/yyyy', { locale: es });
+  } catch {
+    return '—';
+  }
+}
+
 export default function Encargos() {
   const [search, setSearch] = useState('');
   const [showNuevo, setShowNuevo] = useState(false);
+  const [conciliacionEncargo, setConciliacionEncargo] = useState<any>(null);
   const { data: encargos, isLoading } = useEncargos(search);
 
   return (
@@ -58,7 +71,7 @@ export default function Encargos() {
             {encargos.map((e: any) => (
               <div key={e.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
                 <div className="flex items-center justify-between mb-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-xs font-mono font-bold text-primary">#{e.ticket_num}</span>
                     <Badge variant="outline" className={ESTADO_COLORS[e.estado] || ''}>
                       {ESTADO_LABELS[e.estado] || e.estado}
@@ -80,6 +93,24 @@ export default function Encargos() {
                     {formatKg(Number(e.hilo_dado_kg))}
                   </span>
                 </div>
+                {/* Dates row */}
+                <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
+                  <span>📅 Inicio: <strong className="text-foreground">{formatFecha(e.fecha_inicio)}</strong></span>
+                  {e.fecha_fin && (
+                    <span>✅ Fin: <strong className="text-foreground">{formatFecha(e.fecha_fin)}</strong></span>
+                  )}
+                </div>
+                {/* Conciliación button */}
+                {e.estado === 'activo' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full mt-2 text-sm font-semibold border-primary/30 text-primary"
+                    onClick={() => setConciliacionEncargo(e)}
+                  >
+                    Recibir Prenda
+                  </Button>
+                )}
               </div>
             ))}
           </div>
@@ -87,6 +118,13 @@ export default function Encargos() {
       </div>
 
       <NuevoEncargoModal open={showNuevo} onClose={() => setShowNuevo(false)} />
+      {conciliacionEncargo && (
+        <ConciliacionModal
+          open={!!conciliacionEncargo}
+          encargo={conciliacionEncargo}
+          onClose={() => setConciliacionEncargo(null)}
+        />
+      )}
     </>
   );
 }

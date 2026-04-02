@@ -16,6 +16,33 @@ export function useArtesanas() {
   });
 }
 
+export function useArtesanasConDeuda() {
+  return useQuery({
+    queryKey: ['artesanas_con_deuda'],
+    queryFn: async () => {
+      const { data: artesanas, error } = await supabase.from('artesanas').select('*').order('nombre');
+      if (error) throw error;
+      const { data: deudas, error: e2 } = await supabase
+        .from('deudas_artesanas')
+        .select('artesana_id, faltante_kg, monto_bs')
+        .eq('pagado', false);
+      if (e2) throw e2;
+
+      const deudaMap: Record<string, { kg: number; bs: number }> = {};
+      for (const d of deudas || []) {
+        if (!deudaMap[d.artesana_id]) deudaMap[d.artesana_id] = { kg: 0, bs: 0 };
+        deudaMap[d.artesana_id].kg += Number(d.faltante_kg);
+        deudaMap[d.artesana_id].bs += Number(d.monto_bs);
+      }
+      return (artesanas || []).map((a) => ({
+        ...a,
+        deuda_kg: deudaMap[a.id]?.kg || 0,
+        deuda_bs: deudaMap[a.id]?.bs || 0,
+      }));
+    },
+  });
+}
+
 export function useTiendas() {
   return useQuery({
     queryKey: ['tiendas'],
@@ -31,9 +58,9 @@ export function useInventarioHilo(search?: string) {
   return useQuery({
     queryKey: ['inventario_hilo', search],
     queryFn: async () => {
-      let q = supabase.from('inventario_hilo').select('*').order('color');
+      let q = supabase.from('inventario_hilo').select('*').order('codigo').order('color');
       if (search) {
-        q = q.or(`color.ilike.%${search}%,lote.ilike.%${search}%,material.ilike.%${search}%`);
+        q = q.or(`color.ilike.%${search}%,lote.ilike.%${search}%,material.ilike.%${search}%,codigo.ilike.%${search}%`);
       }
       const { data, error } = await q;
       if (error) throw error;
@@ -136,7 +163,7 @@ export function useInsertHilo() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: {
-      color: string; material: string; lote?: string; titulo?: string;
+      codigo: string; color: string; material: string; lote?: string; titulo?: string;
       peso_total_kg: number; peso_disponible_kg: number;
     }) => {
       const { data: result, error } = await supabase.from('inventario_hilo').insert(data).select().single();
@@ -162,6 +189,7 @@ export function useInsertArtesana() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['artesanas'] });
+      qc.invalidateQueries({ queryKey: ['artesanas_con_deuda'] });
       toast.success('Artesana registrada');
     },
     onError: (e) => toast.error('Error: ' + e.message),
@@ -171,14 +199,14 @@ export function useInsertArtesana() {
 export function useInsertTienda() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (data: { nombre: string; contacto?: string; direccion?: string }) => {
+    mutationFn: async (data: { nombre: string; contacto?: string; direccion?: string; tipo?: string }) => {
       const { data: result, error } = await supabase.from('tiendas').insert(data).select().single();
       if (error) throw error;
       return result;
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['tiendas'] });
-      toast.success('Tienda registrada');
+      toast.success('Registrado correctamente');
     },
     onError: (e) => toast.error('Error: ' + e.message),
   });
@@ -190,11 +218,12 @@ export function useInsertEncargo() {
     mutationFn: async (data: {
       artesana_id: string; tienda_id: string; prenda: string;
       talla: TallaType; es_muestra?: boolean; cantidad_prendas?: number;
+      fecha_inicio?: string;
       colores: { color: string; peso_kg: number; inventario_hilo_id?: string }[];
     }) => {
-      const { colores, ...encargo } = data;
+      const { colores, fecha_inicio, ...encargo } = data;
       const totalHilo = colores.reduce((s, c) => s + c.peso_kg, 0);
-      const insertData = {
+      const insertData: Record<string, unknown> = {
         artesana_id: encargo.artesana_id,
         tienda_id: encargo.tienda_id,
         prenda: encargo.prenda,
@@ -203,9 +232,11 @@ export function useInsertEncargo() {
         cantidad_prendas: encargo.cantidad_prendas ?? 1,
         hilo_dado_kg: totalHilo,
       };
+      if (fecha_inicio) insertData.fecha_inicio = fecha_inicio;
+
       const { data: padre, error } = await supabase
         .from('encargos_padre')
-        .insert(insertData)
+        .insert(insertData as any)
         .select()
         .single();
       if (error) throw error;
@@ -221,7 +252,6 @@ export function useInsertEncargo() {
         if (e2) throw e2;
       }
 
-      // Discount from inventory
       for (const c of colores) {
         if (c.inventario_hilo_id) {
           const { data: inv } = await supabase
@@ -245,6 +275,55 @@ export function useInsertEncargo() {
       qc.invalidateQueries({ queryKey: ['inventario_hilo'] });
       qc.invalidateQueries({ queryKey: ['dashboard_stats'] });
       toast.success('Encargo creado correctamente');
+    },
+    onError: (e) => toast.error('Error: ' + e.message),
+  });
+}
+
+export function useConciliarEncargo() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (data: {
+      encargo_id: string;
+      artesana_id: string;
+      peso_prenda_final_kg: number;
+      peso_balanza_final_kg: number;
+      conos_finales: number;
+      hilo_faltante_kg: number;
+      es_merma: boolean;
+      desc_hilo_bs: number;
+    }) => {
+      const updateData: Record<string, unknown> = {
+        peso_prenda_final_kg: data.peso_prenda_final_kg,
+        peso_balanza_final_kg: data.peso_balanza_final_kg,
+        conos_finales: data.conos_finales,
+        hilo_faltante_kg: data.hilo_faltante_kg,
+        es_merma: data.es_merma,
+        desc_hilo_bs: data.desc_hilo_bs,
+        estado: 'finalizado' as const,
+        fecha_fin: new Date().toISOString(),
+      };
+      const { error } = await supabase
+        .from('encargos_padre')
+        .update(updateData as any)
+        .eq('id', data.encargo_id);
+      if (error) throw error;
+
+      if (data.hilo_faltante_kg > 0 && !data.es_merma) {
+        const { error: e2 } = await supabase.from('deudas_artesanas').insert({
+          artesana_id: data.artesana_id,
+          encargo_id: data.encargo_id,
+          faltante_kg: data.hilo_faltante_kg,
+          monto_bs: data.desc_hilo_bs,
+        });
+        if (e2) throw e2;
+      }
+    },
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['encargos'] });
+      qc.invalidateQueries({ queryKey: ['dashboard_stats'] });
+      qc.invalidateQueries({ queryKey: ['artesanas_con_deuda'] });
+      toast.success('Encargo conciliado correctamente');
     },
     onError: (e) => toast.error('Error: ' + e.message),
   });

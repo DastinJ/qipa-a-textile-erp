@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+  Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useState } from 'react';
@@ -13,6 +13,7 @@ import { toast } from 'sonner';
 import { useArtesanas, useTiendas, useInventarioHilo, useInsertEncargo } from '@/hooks/useSupabaseQuery';
 import AcuerdoModal from './AcuerdoModal';
 import { Plus, Trash2 } from 'lucide-react';
+import { format } from 'date-fns';
 
 const TALLAS = ['XS', 'S', 'M', 'L', 'XL', 'UNICA'] as const;
 
@@ -39,17 +40,24 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
   const [talla, setTalla] = useState('');
   const [esMuestra, setEsMuestra] = useState(false);
   const [cantidad, setCantidad] = useState('1');
+  const [fechaInicio, setFechaInicio] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [colores, setColores] = useState<ColorEntry[]>([{ color: '', peso_kg: '', inventario_hilo_id: '' }]);
   const [showAcuerdo, setShowAcuerdo] = useState(false);
 
   const tiendaSeleccionada = tiendas?.find((t) => t.id === tiendaId);
   const esCarla = tiendaSeleccionada?.nombre?.toLowerCase() === 'carla';
 
-  // Filter hilos: if not Carla, hide algodón-type materials
+  // Tiendas agrupadas
+  const tiendasFisicas = tiendas?.filter((t) => (t as any).tipo === 'tienda') || [];
+  const clientesExternos = tiendas?.filter((t) => (t as any).tipo !== 'tienda') || [];
+
+  // Filter hilos: Carla → solo algodón, otros → solo alpaca
   const hilosFiltrados = hilos?.filter((h) => {
-    if (esCarla) return true;
     const mat = h.material.toLowerCase();
-    return mat === 'alpaca';
+    if (esCarla) {
+      return mat.includes('algodón') || mat.includes('algodon');
+    }
+    return !mat.includes('algodón') && !mat.includes('algodon');
   }) || [];
 
   const addColor = () => setColores([...colores, { color: '', peso_kg: '', inventario_hilo_id: '' }]);
@@ -57,7 +65,6 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
   const updateColor = (i: number, field: keyof ColorEntry, val: string) => {
     const updated = [...colores];
     updated[i] = { ...updated[i], [field]: val };
-    // Auto-fill color name from hilo selection
     if (field === 'inventario_hilo_id' && val) {
       const hilo = hilos?.find((h) => h.id === val);
       if (hilo) updated[i].color = hilo.color;
@@ -89,6 +96,7 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
         talla: talla as "XS" | "S" | "M" | "L" | "XL" | "UNICA",
         es_muestra: esMuestra,
         cantidad_prendas: parseInt(cantidad) || 1,
+        fecha_inicio: new Date(fechaInicio).toISOString(),
         colores: colores.map((c) => ({
           color: c.color,
           peso_kg: parseFloat(c.peso_kg),
@@ -107,6 +115,7 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
   const resetForm = () => {
     setArtesanaId(''); setTiendaId(''); setPrenda(''); setTalla('');
     setEsMuestra(false); setCantidad('1');
+    setFechaInicio(format(new Date(), 'yyyy-MM-dd'));
     setColores([{ color: '', peso_kg: '', inventario_hilo_id: '' }]);
   };
 
@@ -118,6 +127,17 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
             <DialogTitle className="text-xl">Nuevo Encargo</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 mt-2">
+            {/* Fecha de inicio */}
+            <div>
+              <Label>Fecha de Inicio *</Label>
+              <Input
+                type="date"
+                value={fechaInicio}
+                onChange={(e) => setFechaInicio(e.target.value)}
+                className="font-mono"
+              />
+            </div>
+
             <div>
               <Label>Artesana *</Label>
               <Select value={artesanaId} onValueChange={setArtesanaId}>
@@ -130,16 +150,33 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
               </Select>
             </div>
 
+            {/* Destino agrupado */}
             <div>
-              <Label>Empresa / Cliente *</Label>
-              <Select value={tiendaId} onValueChange={setTiendaId}>
-                <SelectTrigger><SelectValue placeholder="Seleccionar cliente" /></SelectTrigger>
+              <Label>Destino (Cliente / Tienda) *</Label>
+              <Select value={tiendaId} onValueChange={(v) => { setTiendaId(v); setColores([{ color: '', peso_kg: '', inventario_hilo_id: '' }]); }}>
+                <SelectTrigger><SelectValue placeholder="Seleccionar destino" /></SelectTrigger>
                 <SelectContent>
-                  {tiendas?.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>{t.nombre}</SelectItem>
-                  ))}
+                  {tiendasFisicas.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel className="text-xs font-bold text-primary uppercase tracking-wider">🏪 Tiendas Físicas</SelectLabel>
+                      {tiendasFisicas.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>{t.nombre}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
+                  {clientesExternos.length > 0 && (
+                    <SelectGroup>
+                      <SelectLabel className="text-xs font-bold text-accent-foreground uppercase tracking-wider">👤 Clientes Externos</SelectLabel>
+                      {clientesExternos.map((t) => (
+                        <SelectItem key={t.id} value={t.id}>{t.nombre}</SelectItem>
+                      ))}
+                    </SelectGroup>
+                  )}
                 </SelectContent>
               </Select>
+              {esCarla && (
+                <p className="text-xs text-info mt-1 font-medium">ℹ Solo Algodón disponible para Carla</p>
+              )}
             </div>
 
             <div>
@@ -172,7 +209,7 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
               </Label>
             </div>
 
-            {/* Colores accordion */}
+            {/* Colores */}
             <div className="space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="text-base font-semibold">Colores de Hilo</Label>
@@ -198,7 +235,7 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
                       <SelectContent>
                         {hilosFiltrados.map((h) => (
                           <SelectItem key={h.id} value={h.id}>
-                            {h.color} — {Number(h.peso_disponible_kg).toFixed(3)} Kg ({h.material})
+                            <span className="font-mono font-bold">{(h as any).codigo}</span> — {h.color} · {Number(h.peso_disponible_kg).toFixed(3)} Kg
                           </SelectItem>
                         ))}
                       </SelectContent>

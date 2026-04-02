@@ -1,7 +1,7 @@
 import TopBar from '@/components/TopBar';
 import { Plus, Users, Phone } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useArtesanas, useInsertArtesana } from '@/hooks/useSupabaseQuery';
+import { useArtesanasConDeuda, useInsertArtesana } from '@/hooks/useSupabaseQuery';
 import { useState } from 'react';
 import {
   Dialog, DialogContent, DialogHeader, DialogTitle,
@@ -9,9 +9,10 @@ import {
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { formatKg, formatBs } from '@/lib/calculations';
 
 export default function Artesanas() {
-  const { data: artesanas, isLoading } = useArtesanas();
+  const { data: artesanas, isLoading } = useArtesanasConDeuda();
   const insertMut = useInsertArtesana();
   const [showModal, setShowModal] = useState(false);
   const [nombre, setNombre] = useState('');
@@ -50,13 +51,37 @@ export default function Artesanas() {
             <p className="text-sm text-muted-foreground">{artesanas.length} artesanas</p>
             {artesanas.map((a) => (
               <div key={a.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <h3 className="font-semibold text-card-foreground">{a.nombre}</h3>
-                {a.telefono && (
-                  <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
-                    <Phone className="h-3.5 w-3.5" /> {a.telefono}
-                  </p>
-                )}
-                {a.notas && <p className="text-xs text-muted-foreground mt-1">{a.notas}</p>}
+                <div className="flex items-start justify-between">
+                  <div>
+                    <h3 className="font-semibold text-card-foreground">{a.nombre}</h3>
+                    {a.telefono && (
+                      <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
+                        <Phone className="h-3.5 w-3.5" /> {a.telefono}
+                      </p>
+                    )}
+                    {a.notas && <p className="text-xs text-muted-foreground mt-1">{a.notas}</p>}
+                  </div>
+                  {/* Deuda block */}
+                  <div className={`text-right shrink-0 ml-3 rounded-lg px-3 py-2 ${
+                    a.deuda_kg > 0
+                      ? 'bg-destructive/10 border border-destructive/30'
+                      : 'bg-success/10 border border-success/30'
+                  }`}>
+                    {a.deuda_kg > 0 ? (
+                      <>
+                        <p className="text-xs font-bold text-destructive">Deuda</p>
+                        <p className="text-sm font-mono font-bold text-destructive">
+                          {formatKg(a.deuda_kg)}
+                        </p>
+                        <p className="text-sm font-mono font-bold text-destructive">
+                          {formatBs(a.deuda_bs)}
+                        </p>
+                      </>
+                    ) : (
+                      <p className="text-xs font-semibold text-success">Sin deuda</p>
+                    )}
+                  </div>
+                </div>
               </div>
             ))}
           </div>

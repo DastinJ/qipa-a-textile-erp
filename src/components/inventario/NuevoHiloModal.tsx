@@ -18,6 +18,7 @@ interface Props {
 
 export default function NuevoHiloModal({ open, onClose }: Props) {
   const insertHilo = useInsertHilo();
+  const [codigo, setCodigo] = useState('');
   const [material, setMaterial] = useState('');
   const [color, setColor] = useState('');
   const [lote, setLote] = useState('');
@@ -25,7 +26,7 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
   const [pesoKg, setPesoKg] = useState('');
 
   const handleSubmit = () => {
-    if (!material || !color || !pesoKg) {
+    if (!codigo || !material || !color || !pesoKg) {
       toast.error('Completa todos los campos obligatorios');
       return;
     }
@@ -36,6 +37,7 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
     }
     insertHilo.mutate(
       {
+        codigo: codigo.trim(),
         material,
         color: color.trim(),
         lote: lote.trim() || undefined,
@@ -46,7 +48,7 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
       {
         onSuccess: () => {
           onClose();
-          setMaterial(''); setColor(''); setLote(''); setTitulo(''); setPesoKg('');
+          setCodigo(''); setMaterial(''); setColor(''); setLote(''); setTitulo(''); setPesoKg('');
         },
       }
     );
@@ -59,6 +61,15 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
           <DialogTitle className="text-xl">Ingresar Hilo Nuevo</DialogTitle>
         </DialogHeader>
         <div className="space-y-4 mt-2">
+          <div>
+            <Label>Código *</Label>
+            <Input
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value)}
+              placeholder="Ej: 8100"
+              className="font-mono font-bold text-lg"
+            />
+          </div>
           <div>
             <Label>Material *</Label>
             <Select value={material} onValueChange={setMaterial}>
