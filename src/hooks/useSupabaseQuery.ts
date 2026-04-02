@@ -6,7 +6,7 @@ export function useArtesanas() {
   return useQuery({
     queryKey: ['artesanas'],
     queryFn: async () => {
-      const { data, error } = await supabase.table('artesanas').select('*').order('nombre');
+      const { data, error } = await supabase.from('artesanas').select('*').order('nombre');
       if (error) throw error;
       return data;
     },
@@ -17,7 +17,7 @@ export function useTiendas() {
   return useQuery({
     queryKey: ['tiendas'],
     queryFn: async () => {
-      const { data, error } = await supabase.table('tiendas').select('*').order('nombre');
+      const { data, error } = await supabase.from('tiendas').select('*').order('nombre');
       if (error) throw error;
       return data;
     },
@@ -28,7 +28,7 @@ export function useInventarioHilo(search?: string) {
   return useQuery({
     queryKey: ['inventario_hilo', search],
     queryFn: async () => {
-      let q = supabase.table('inventario_hilo').select('*').order('color');
+      let q = supabase.from('inventario_hilo').select('*').order('color');
       if (search) {
         q = q.or(`color.ilike.%${search}%,lote.ilike.%${search}%,material.ilike.%${search}%`);
       }
@@ -108,10 +108,10 @@ export function useDashboardStats() {
     queryKey: ['dashboard_stats'],
     queryFn: async () => {
       const [encargos, hilo, deudas, invTienda] = await Promise.all([
-        supabase.table('encargos_padre').select('id', { count: 'exact' }).eq('estado', 'activo'),
-        supabase.table('inventario_hilo').select('peso_disponible_kg'),
-        supabase.table('deudas_artesanas').select('monto_bs').eq('pagado', false),
-        supabase.table('inventario_tienda').select('cantidad, cantidad_vendida'),
+        supabase.from('encargos_padre').select('id', { count: 'exact' }).eq('estado', 'activo'),
+        supabase.from('inventario_hilo').select('peso_disponible_kg'),
+        supabase.from('deudas_artesanas').select('monto_bs').eq('pagado', false),
+        supabase.from('inventario_tienda').select('cantidad, cantidad_vendida'),
       ]);
 
       const stockTotal = (hilo.data || []).reduce((s, r) => s + Number(r.peso_disponible_kg), 0);
@@ -136,7 +136,7 @@ export function useInsertHilo() {
       color: string; material: string; lote?: string; titulo?: string;
       peso_total_kg: number; peso_disponible_kg: number;
     }) => {
-      const { data: result, error } = await supabase.table('inventario_hilo').insert(data).select().single();
+      const { data: result, error } = await supabase.from('inventario_hilo').insert(data).select().single();
       if (error) throw error;
       return result;
     },
@@ -153,7 +153,7 @@ export function useInsertArtesana() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: { nombre: string; telefono?: string; notas?: string }) => {
-      const { data: result, error } = await supabase.table('artesanas').insert(data).select().single();
+      const { data: result, error } = await supabase.from('artesanas').insert(data).select().single();
       if (error) throw error;
       return result;
     },
@@ -169,7 +169,7 @@ export function useInsertTienda() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: async (data: { nombre: string; contacto?: string; direccion?: string }) => {
-      const { data: result, error } = await supabase.table('tiendas').insert(data).select().single();
+      const { data: result, error } = await supabase.from('tiendas').insert(data).select().single();
       if (error) throw error;
       return result;
     },
@@ -205,7 +205,7 @@ export function useInsertEncargo() {
           peso_kg: c.peso_kg,
           inventario_hilo_id: c.inventario_hilo_id || null,
         }));
-        const { error: e2 } = await supabase.table('colores_hijo').insert(hijos);
+        const { error: e2 } = await supabase.from('colores_hijo').insert(hijos);
         if (e2) throw e2;
       }
 
