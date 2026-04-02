@@ -1,0 +1,1 @@
+ALTER TABLE public.inventario_hilo DROP CONSTRAINT inventario_hilo_material_check;
