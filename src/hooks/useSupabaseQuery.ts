@@ -44,7 +44,7 @@ export function useEncargos(search?: string) {
     queryKey: ['encargos', search],
     queryFn: async () => {
       let q = supabase
-        .table('encargos_padre')
+        .from('encargos_padre')
         .select('*, artesanas(nombre), tiendas(nombre)')
         .order('created_at', { ascending: false });
       if (search) {
@@ -62,7 +62,7 @@ export function useColoresHijo(encargoId: string) {
     queryKey: ['colores_hijo', encargoId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .table('colores_hijo')
+        .from('colores_hijo')
         .select('*')
         .eq('encargo_id', encargoId);
       if (error) throw error;
@@ -77,7 +77,7 @@ export function useDeudasArtesana(artesanaId: string) {
     queryKey: ['deudas', artesanaId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .table('deudas_artesanas')
+        .from('deudas_artesanas')
         .select('*, encargos_padre(ticket_num, prenda)')
         .eq('artesana_id', artesanaId)
         .order('created_at', { ascending: false });
@@ -93,7 +93,7 @@ export function useInventarioTienda(tiendaId: string) {
     queryKey: ['inventario_tienda', tiendaId],
     queryFn: async () => {
       const { data, error } = await supabase
-        .table('inventario_tienda')
+        .from('inventario_tienda')
         .select('*')
         .eq('tienda_id', tiendaId);
       if (error) throw error;
@@ -192,7 +192,7 @@ export function useInsertEncargo() {
       const { colores, ...encargo } = data;
       const totalHilo = colores.reduce((s, c) => s + c.peso_kg, 0);
       const { data: padre, error } = await supabase
-        .table('encargos_padre')
+        .from('encargos_padre')
         .insert({ ...encargo, hilo_dado_kg: totalHilo })
         .select()
         .single();
@@ -213,13 +213,13 @@ export function useInsertEncargo() {
       for (const c of colores) {
         if (c.inventario_hilo_id) {
           const { data: inv } = await supabase
-            .table('inventario_hilo')
+            .from('inventario_hilo')
             .select('peso_disponible_kg')
             .eq('id', c.inventario_hilo_id)
             .single();
           if (inv) {
             await supabase
-              .table('inventario_hilo')
+              .from('inventario_hilo')
               .update({ peso_disponible_kg: Number(inv.peso_disponible_kg) - c.peso_kg })
               .eq('id', c.inventario_hilo_id);
           }
