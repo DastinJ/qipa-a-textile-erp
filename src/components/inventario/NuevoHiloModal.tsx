@@ -1,21 +1,15 @@
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+  Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
 import { useState } from 'react';
 import { toast } from 'sonner';
+import { useInsertHilo } from '@/hooks/useSupabaseQuery';
 
 interface Props {
   open: boolean;
@@ -23,6 +17,7 @@ interface Props {
 }
 
 export default function NuevoHiloModal({ open, onClose }: Props) {
+  const insertHilo = useInsertHilo();
   const [material, setMaterial] = useState('');
   const [color, setColor] = useState('');
   const [lote, setLote] = useState('');
@@ -34,18 +29,27 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
       toast.error('Completa todos los campos obligatorios');
       return;
     }
-    // TODO: save to DB
-    toast.success('Hilo registrado correctamente');
-    onClose();
-    resetForm();
-  };
-
-  const resetForm = () => {
-    setMaterial('');
-    setColor('');
-    setLote('');
-    setTitulo('');
-    setPesoKg('');
+    const peso = parseFloat(pesoKg);
+    if (isNaN(peso) || peso <= 0) {
+      toast.error('El peso debe ser mayor a 0');
+      return;
+    }
+    insertHilo.mutate(
+      {
+        material,
+        color: color.trim(),
+        lote: lote.trim() || undefined,
+        titulo: titulo.trim() || undefined,
+        peso_total_kg: peso,
+        peso_disponible_kg: peso,
+      },
+      {
+        onSuccess: () => {
+          onClose();
+          setMaterial(''); setColor(''); setLote(''); setTitulo(''); setPesoKg('');
+        },
+      }
+    );
   };
 
   return (
@@ -60,19 +64,22 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
             <Select value={material} onValueChange={setMaterial}>
               <SelectTrigger><SelectValue placeholder="Seleccionar" /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="alpaca">Alpaca</SelectItem>
-                <SelectItem value="algodon">Algodón</SelectItem>
+                <SelectItem value="Alpaca">Alpaca</SelectItem>
+                <SelectItem value="Algodón 100%">Algodón 100%</SelectItem>
+                <SelectItem value="Algodón Pima">Algodón Pima</SelectItem>
+                <SelectItem value="Bucle">Bucle</SelectItem>
+                <SelectItem value="Otro">Otro</SelectItem>
               </SelectContent>
             </Select>
           </div>
           <div>
             <Label>Color *</Label>
-            <Input value={color} onChange={(e) => setColor(e.target.value)} placeholder="Ej: Gris Plata" />
+            <Input value={color} onChange={(e) => setColor(e.target.value)} placeholder="Ej: Azul Petroleo" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Lote</Label>
-              <Input value={lote} onChange={(e) => setLote(e.target.value)} placeholder="Ej: L-2025-03" />
+              <Input value={lote} onChange={(e) => setLote(e.target.value)} placeholder="Ej: A" />
             </div>
             <div>
               <Label>Título</Label>
@@ -82,17 +89,19 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
           <div>
             <Label>Peso Total (Kg) *</Label>
             <Input
-              type="number"
-              step="0.001"
-              min="0"
+              type="number" step="0.001" min="0"
               value={pesoKg}
               onChange={(e) => setPesoKg(e.target.value)}
               placeholder="0.000"
               className="text-xl font-mono font-bold"
             />
           </div>
-          <Button onClick={handleSubmit} className="w-full text-base h-14 font-semibold">
-            Registrar Hilo
+          <Button
+            onClick={handleSubmit}
+            disabled={insertHilo.isPending}
+            className="w-full text-base h-14 font-semibold"
+          >
+            {insertHilo.isPending ? 'Guardando...' : 'Registrar Hilo'}
           </Button>
         </div>
       </DialogContent>
