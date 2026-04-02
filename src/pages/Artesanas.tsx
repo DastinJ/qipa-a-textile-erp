@@ -1,5 +1,5 @@
 import TopBar from '@/components/TopBar';
-import { Plus, Users, Phone } from 'lucide-react';
+import { Plus, Users, Phone, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useArtesanasConDeuda, useInsertArtesana } from '@/hooks/useSupabaseQuery';
 import { useState } from 'react';
@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { formatKg, formatBs } from '@/lib/calculations';
+import HistorialEncargoModal from '@/components/artesanas/HistorialEncargoModal';
 
 export default function Artesanas() {
   const { data: artesanas, isLoading } = useArtesanasConDeuda();
@@ -18,6 +19,7 @@ export default function Artesanas() {
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
   const [notas, setNotas] = useState('');
+  const [artesanaHistorial, setArtesanaHistorial] = useState<{ id: string; nombre: string } | null>(null);
 
   const handleSubmit = () => {
     if (!nombre.trim()) return;
@@ -51,9 +53,9 @@ export default function Artesanas() {
             <p className="text-sm text-muted-foreground">{artesanas.length} artesanas</p>
             {artesanas.map((a) => (
               <div key={a.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <h3 className="font-semibold text-card-foreground">{a.nombre}</h3>
+                <div className="flex items-start justify-between mb-3">
+                  <div className="flex-1">
+                    <h3 className="font-semibold text-card-foreground text-base">{a.nombre}</h3>
                     {a.telefono && (
                       <p className="text-sm text-muted-foreground flex items-center gap-1 mt-1">
                         <Phone className="h-3.5 w-3.5" /> {a.telefono}
@@ -61,7 +63,6 @@ export default function Artesanas() {
                     )}
                     {a.notas && <p className="text-xs text-muted-foreground mt-1">{a.notas}</p>}
                   </div>
-                  {/* Deuda block */}
                   <div className={`text-right shrink-0 ml-3 rounded-lg px-3 py-2 ${
                     a.deuda_kg > 0
                       ? 'bg-destructive/10 border border-destructive/30'
@@ -82,6 +83,16 @@ export default function Artesanas() {
                     )}
                   </div>
                 </div>
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="w-full gap-2 font-semibold"
+                  onClick={() => setArtesanaHistorial({ id: a.id, nombre: a.nombre })}
+                >
+                  <History className="h-4 w-4" />
+                  Ver Historial de Encargos
+                </Button>
               </div>
             ))}
           </div>
@@ -110,6 +121,12 @@ export default function Artesanas() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <HistorialEncargoModal
+        open={!!artesanaHistorial}
+        artesana={artesanaHistorial}
+        onClose={() => setArtesanaHistorial(null)}
+      />
     </>
   );
 }

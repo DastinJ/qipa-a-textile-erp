@@ -335,11 +335,15 @@ export type Database = {
           codigo: string
           color: string
           created_at: string
+          empresa_origen: string | null
+          fecha_registro: string | null
           id: string
           lote: string | null
           material: string
           peso_disponible_kg: number
           peso_total_kg: number
+          precio_kg_bs: number | null
+          stock_actual_kg: number
           titulo: string | null
           updated_at: string
         }
@@ -347,11 +351,15 @@ export type Database = {
           codigo?: string
           color: string
           created_at?: string
+          empresa_origen?: string | null
+          fecha_registro?: string | null
           id?: string
           lote?: string | null
           material: string
-          peso_disponible_kg: number
-          peso_total_kg: number
+          peso_disponible_kg?: number
+          peso_total_kg?: number
+          precio_kg_bs?: number | null
+          stock_actual_kg?: number
           titulo?: string | null
           updated_at?: string
         }
@@ -359,11 +367,15 @@ export type Database = {
           codigo?: string
           color?: string
           created_at?: string
+          empresa_origen?: string | null
+          fecha_registro?: string | null
           id?: string
           lote?: string | null
           material?: string
           peso_disponible_kg?: number
           peso_total_kg?: number
+          precio_kg_bs?: number | null
+          stock_actual_kg?: number
           titulo?: string | null
           updated_at?: string
         }

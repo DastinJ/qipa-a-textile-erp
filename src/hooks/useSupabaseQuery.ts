@@ -118,6 +118,22 @@ export function useDeudasArtesana(artesanaId: string) {
   });
 }
 
+export function useEncargosArtesana(artesanaId: string) {
+  return useQuery({
+    queryKey: ['encargos_artesana', artesanaId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('encargos_padre')
+        .select('*, tiendas(nombre)')
+        .eq('artesana_id', artesanaId)
+        .order('fecha_inicio', { ascending: false });
+      if (error) throw error;
+      return data;
+    },
+    enabled: !!artesanaId,
+  });
+}
+
 export function useInventarioTienda(tiendaId: string) {
   return useQuery({
     queryKey: ['inventario_tienda', tiendaId],
@@ -164,9 +180,15 @@ export function useInsertHilo() {
   return useMutation({
     mutationFn: async (data: {
       codigo: string; color: string; material: string; lote?: string; titulo?: string;
-      peso_total_kg: number; peso_disponible_kg: number;
+      peso_total_kg: number; peso_disponible_kg: number; empresa_origen: string;
+      precio_kg_bs?: number;
     }) => {
-      const { data: result, error } = await supabase.from('inventario_hilo').insert(data).select().single();
+      const insertData = {
+        ...data,
+        stock_actual_kg: data.peso_disponible_kg,
+        fecha_registro: new Date().toISOString(),
+      };
+      const { data: result, error } = await supabase.from('inventario_hilo').insert(insertData).select().single();
       if (error) throw error;
       return result;
     },

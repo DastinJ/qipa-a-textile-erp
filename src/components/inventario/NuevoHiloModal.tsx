@@ -24,9 +24,11 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
   const [lote, setLote] = useState('');
   const [titulo, setTitulo] = useState('');
   const [pesoKg, setPesoKg] = useState('');
+  const [empresaOrigen, setEmpresaOrigen] = useState('');
+  const [precioKgBs, setPrecioKgBs] = useState('420');
 
   const handleSubmit = () => {
-    if (!codigo || !material || !color || !pesoKg) {
+    if (!codigo || !material || !color || !pesoKg || !empresaOrigen) {
       toast.error('Completa todos los campos obligatorios');
       return;
     }
@@ -44,11 +46,14 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
         titulo: titulo.trim() || undefined,
         peso_total_kg: peso,
         peso_disponible_kg: peso,
+        empresa_origen: empresaOrigen.trim(),
+        precio_kg_bs: precioKgBs ? parseFloat(precioKgBs) : undefined,
       },
       {
         onSuccess: () => {
           onClose();
           setCodigo(''); setMaterial(''); setColor(''); setLote(''); setTitulo(''); setPesoKg('');
+          setEmpresaOrigen(''); setPrecioKgBs('420');
         },
       }
     );
@@ -69,6 +74,20 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
               placeholder="Ej: 8100"
               className="font-mono font-bold text-lg"
             />
+          </div>
+          <div>
+            <Label>Empresa de Origen *</Label>
+            <Select value={empresaOrigen} onValueChange={setEmpresaOrigen}>
+              <SelectTrigger><SelectValue placeholder="Seleccionar empresa" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="YACANA">YACANA</SelectItem>
+                <SelectItem value="COPROCA">COPROCA</SelectItem>
+                <SelectItem value="ALTIFIVER">ALTIFIVER</SelectItem>
+                <SelectItem value="YOLANDA">YOLANDA</SelectItem>
+                <SelectItem value="CARLA">CARLA</SelectItem>
+                <SelectItem value="Otro">Otro</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div>
             <Label>Material *</Label>
@@ -105,6 +124,16 @@ export default function NuevoHiloModal({ open, onClose }: Props) {
               onChange={(e) => setPesoKg(e.target.value)}
               placeholder="0.000"
               className="text-xl font-mono font-bold"
+            />
+          </div>
+          <div>
+            <Label>Precio por Kg (Bs)</Label>
+            <Input
+              type="number" step="0.01" min="0"
+              value={precioKgBs}
+              onChange={(e) => setPrecioKgBs(e.target.value)}
+              placeholder="420.00"
+              className="font-mono"
             />
           </div>
           <Button
