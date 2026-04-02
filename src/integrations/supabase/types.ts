@@ -183,6 +183,8 @@ export type Database = {
           es_merma: boolean | null
           es_muestra: boolean
           estado: Database["public"]["Enums"]["estado_encargo"]
+          fecha_fin: string | null
+          fecha_inicio: string
           foto_muestra_url: string | null
           hilo_dado_kg: number
           hilo_faltante_kg: number | null
@@ -204,6 +206,8 @@ export type Database = {
           es_merma?: boolean | null
           es_muestra?: boolean
           estado?: Database["public"]["Enums"]["estado_encargo"]
+          fecha_fin?: string | null
+          fecha_inicio?: string
           foto_muestra_url?: string | null
           hilo_dado_kg?: number
           hilo_faltante_kg?: number | null
@@ -225,6 +229,8 @@ export type Database = {
           es_merma?: boolean | null
           es_muestra?: boolean
           estado?: Database["public"]["Enums"]["estado_encargo"]
+          fecha_fin?: string | null
+          fecha_inicio?: string
           foto_muestra_url?: string | null
           hilo_dado_kg?: number
           hilo_faltante_kg?: number | null
@@ -326,6 +332,7 @@ export type Database = {
       }
       inventario_hilo: {
         Row: {
+          codigo: string
           color: string
           created_at: string
           id: string
@@ -337,6 +344,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          codigo?: string
           color: string
           created_at?: string
           id?: string
@@ -348,6 +356,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          codigo?: string
           color?: string
           created_at?: string
           id?: string
@@ -453,6 +462,7 @@ export type Database = {
           direccion: string | null
           id: string
           nombre: string
+          tipo: string
           updated_at: string
         }
         Insert: {
@@ -461,6 +471,7 @@ export type Database = {
           direccion?: string | null
           id?: string
           nombre: string
+          tipo?: string
           updated_at?: string
         }
         Update: {
@@ -469,6 +480,7 @@ export type Database = {
           direccion?: string | null
           id?: string
           nombre?: string
+          tipo?: string
           updated_at?: string
         }
         Relationships: []

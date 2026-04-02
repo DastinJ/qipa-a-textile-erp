@@ -20,7 +20,7 @@ export default function Inventario() {
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input
-              placeholder="Buscar por color, lote..."
+              placeholder="Buscar por código, color, lote..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="pl-9"
@@ -48,13 +48,18 @@ export default function Inventario() {
             {hilos.map((h) => (
               <div key={h.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
                 <div className="flex items-center justify-between">
-                  <div>
-                    <h3 className="font-semibold text-card-foreground">{h.color}</h3>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-sm font-bold font-mono text-primary">
+                        {(h as any).codigo || '—'}
+                      </span>
+                      <h3 className="font-semibold text-card-foreground truncate">{h.color}</h3>
+                    </div>
                     <p className="text-xs text-muted-foreground">
                       {h.material} · Lote {h.lote || '—'} · {h.titulo || '—'}
                     </p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-right shrink-0 ml-2">
                     <p className="text-sm font-bold text-foreground font-mono">
                       {formatKg(Number(h.peso_disponible_kg))}
                     </p>
