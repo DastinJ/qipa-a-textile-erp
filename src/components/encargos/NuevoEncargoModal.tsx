@@ -86,7 +86,7 @@ export default function NuevoEncargoModal({ open, onClose }: Props) {
         artesana_id: artesanaId,
         tienda_id: tiendaId,
         prenda,
-        talla,
+        talla: talla as "XS" | "S" | "M" | "L" | "XL" | "UNICA",
         es_muestra: esMuestra,
         cantidad_prendas: parseInt(cantidad) || 1,
         colores: colores.map((c) => ({

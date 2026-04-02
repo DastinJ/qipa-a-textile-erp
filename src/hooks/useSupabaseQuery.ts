@@ -1,6 +1,9 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import type { Database } from '@/integrations/supabase/types';
 import { toast } from 'sonner';
+
+type TallaType = Database['public']['Enums']['talla_tipo'];
 
 export function useArtesanas() {
   return useQuery({
@@ -186,14 +189,23 @@ export function useInsertEncargo() {
   return useMutation({
     mutationFn: async (data: {
       artesana_id: string; tienda_id: string; prenda: string;
-      talla: string; es_muestra?: boolean; cantidad_prendas?: number;
+      talla: TallaType; es_muestra?: boolean; cantidad_prendas?: number;
       colores: { color: string; peso_kg: number; inventario_hilo_id?: string }[];
     }) => {
       const { colores, ...encargo } = data;
       const totalHilo = colores.reduce((s, c) => s + c.peso_kg, 0);
+      const insertData = {
+        artesana_id: encargo.artesana_id,
+        tienda_id: encargo.tienda_id,
+        prenda: encargo.prenda,
+        talla: encargo.talla,
+        es_muestra: encargo.es_muestra ?? false,
+        cantidad_prendas: encargo.cantidad_prendas ?? 1,
+        hilo_dado_kg: totalHilo,
+      };
       const { data: padre, error } = await supabase
         .from('encargos_padre')
-        .insert({ ...encargo, hilo_dado_kg: totalHilo })
+        .insert(insertData)
         .select()
         .single();
       if (error) throw error;
