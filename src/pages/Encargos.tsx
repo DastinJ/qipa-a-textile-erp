@@ -1,13 +1,31 @@
 import TopBar from '@/components/TopBar';
-import { Plus, Search } from 'lucide-react';
+import { Plus, Search, ClipboardList } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useState } from 'react';
 import NuevoEncargoModal from '@/components/encargos/NuevoEncargoModal';
+import { useEncargos } from '@/hooks/useSupabaseQuery';
+import { formatKg } from '@/lib/calculations';
+import { Badge } from '@/components/ui/badge';
+
+const ESTADO_COLORS: Record<string, string> = {
+  activo: 'bg-info/10 text-info border-info/30',
+  en_conciliacion: 'bg-warning/10 text-warning border-warning/30',
+  finalizado: 'bg-success/10 text-success border-success/30',
+  entregado: 'bg-muted text-muted-foreground border-border',
+};
+
+const ESTADO_LABELS: Record<string, string> = {
+  activo: 'Activo',
+  en_conciliacion: 'Conciliación',
+  finalizado: 'Finalizado',
+  entregado: 'Entregado',
+};
 
 export default function Encargos() {
   const [search, setSearch] = useState('');
   const [showNuevo, setShowNuevo] = useState(false);
+  const { data: encargos, isLoading } = useEncargos(search);
 
   return (
     <>
@@ -24,26 +42,51 @@ export default function Encargos() {
           </Button>
         </div>
 
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="rounded-full bg-muted p-4 mb-3">
-            <ClipboardIcon className="h-10 w-10 text-muted-foreground" />
+        {isLoading ? (
+          <div className="text-center py-8 text-muted-foreground">Cargando...</div>
+        ) : !encargos?.length ? (
+          <div className="flex flex-col items-center justify-center py-16 text-center">
+            <div className="rounded-full bg-muted p-4 mb-3">
+              <ClipboardList className="h-10 w-10 text-muted-foreground" />
+            </div>
+            <p className="text-lg font-semibold text-foreground">Sin encargos</p>
+            <p className="text-sm text-muted-foreground mt-1">Crea tu primer encargo de producción</p>
           </div>
-          <p className="text-lg font-semibold text-foreground">Sin encargos</p>
-          <p className="text-sm text-muted-foreground mt-1">
-            Crea tu primer encargo de producción
-          </p>
-        </div>
+        ) : (
+          <div className="space-y-2">
+            <p className="text-sm text-muted-foreground">{encargos.length} encargos</p>
+            {encargos.map((e: any) => (
+              <div key={e.id} className="rounded-xl border border-border bg-card p-3 shadow-sm">
+                <div className="flex items-center justify-between mb-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono font-bold text-primary">#{e.ticket_num}</span>
+                    <Badge variant="outline" className={ESTADO_COLORS[e.estado] || ''}>
+                      {ESTADO_LABELS[e.estado] || e.estado}
+                    </Badge>
+                    {e.es_muestra && (
+                      <Badge variant="outline" className="bg-accent/10 text-accent-foreground border-accent/30 text-xs">
+                        Muestra
+                      </Badge>
+                    )}
+                  </div>
+                  <span className="text-xs text-muted-foreground">{e.talla}</span>
+                </div>
+                <h3 className="font-semibold text-card-foreground">{e.prenda}</h3>
+                <div className="flex items-center justify-between mt-1">
+                  <p className="text-sm text-muted-foreground">
+                    {e.artesanas?.nombre || '—'} → {e.tiendas?.nombre || '—'}
+                  </p>
+                  <span className="text-xs font-mono font-medium text-foreground">
+                    {formatKg(Number(e.hilo_dado_kg))}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <NuevoEncargoModal open={showNuevo} onClose={() => setShowNuevo(false)} />
     </>
-  );
-}
-
-function ClipboardIcon(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg {...props} xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <rect width="8" height="4" x="8" y="2" rx="1" ry="1" /><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" /><path d="M12 11h4" /><path d="M12 16h4" /><path d="M8 11h.01" /><path d="M8 16h.01" />
-    </svg>
   );
 }
